@@ -45,6 +45,7 @@ func TestParsePageCount(t *testing.T) {
 		{name: "plain", input: "42", want: 42},
 		{name: "spaces", input: " 7 ", want: 7},
 		{name: "zero", input: "0", want: 0},
+		{name: "negative", input: "-3", wantErr: true},
 		{name: "empty", input: "", wantErr: true},
 		{name: "text", input: "not-a-number", wantErr: true},
 	}
@@ -96,5 +97,16 @@ func TestPostReport(t *testing.T) {
 	}
 	if got.Label != "web-01" {
 		t.Fatalf("label = %q, want web-01", got.Label)
+	}
+}
+
+func TestPostReportRejectsServerError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer server.Close()
+	payload := reportPayload{Database: "app.db"}
+	if err := postReport(server.URL, payload); err == nil {
+		t.Fatal("expected server error")
 	}
 }
